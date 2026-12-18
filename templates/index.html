@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>选题组卷 · 风险场景评估</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div style="display:flex;min-height:100vh;">
+
+  <!-- 侧边栏 -->
+  <div style="width:200px;background:linear-gradient(180deg,#1e3a8a,#1e40af);color:#fff;padding:20px 0;flex-shrink:0;">
+    <div style="padding:0 18px 18px;font-size:15px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.15);">🛡️ 数据安全分级分类</div>
+    <div style="margin-top:10px;">
+      <a href="{{ url_for('home') }}" style="display:block;padding:11px 18px;color:#cbd5e1;text-decoration:none;font-size:13px;">📊 系统总览</a>
+      <a href="{{ url_for('index') }}" style="display:block;padding:11px 18px;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.12);border-left:3px solid #60a5fa;">📋 问卷调查子系统</a>
+      <a href="#" style="display:block;padding:11px 18px;color:#cbd5e1;text-decoration:none;font-size:13px;">📁 数据资产清单</a>
+      <a href="#" style="display:block;padding:11px 18px;color:#cbd5e1;text-decoration:none;font-size:13px;">📈 风险评估报告</a>
+    </div>
+  </div>
+
+  <!-- 主内容 -->
+  <div style="flex:1;padding:20px 26px;min-width:0;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h1 style="margin:0;font-size:18px;color:#1e3a8a;">📋 问卷调查子系统</h1>
+      <div style="font-size:13px;color:#64748b;">
+        👤 {{ session.username or 'admin' }}
+        <a href="{{ url_for('logout') }}" style="color:#3b82f6;margin-left:10px;text-decoration:none;">退出登录</a>
+      </div>
+    </div>
+
+<div class="wrap">
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  <!-- 第一步：行业多选（实时联动） -->
+  <div class="card">
+    <div class="q-title">① 选择行业（可多选，题目实时联动）</div>
+    <div class="row" id="industryBar" style="margin-top:10px">
+      {% for ind in industries %}
+      <label class="chip"><input type="checkbox" class="ind-check" value="{{ ind }}" checked> {{ ind }}</label>
+      {% endfor %}
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="chip"><input type="checkbox" class="type-check" value="judge" checked> 判断式（选择）</label>
+      <label class="chip"><input type="checkbox" class="type-check" value="open" checked> 开放式（填空）</label>
+    </div>
+  </div>
+
+  <!-- 第二步：选题组卷（按环节分组，带访谈对象标注） -->
+  <form method="post" action="/create">
+    <div class="card">
+      <div class="q-title">② 按环节勾选题目（标注：访谈对象 · 题型）</div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" name="title" placeholder="问卷名称，如：高校教务数据安全评估" style="flex:2;min-width:200px">
+        <input type="text" name="industry" placeholder="适用行业（可空）" style="flex:1;min-width:130px">
+      </div>
+      <p class="small" style="margin-top:10px">
+        勾选要组进问卷的题目：<span id="pickedCount" style="color:var(--primary);font-weight:600"></span>
+      </p>
+
+      {% for stage in order %}
+      <div class="stage-group">
+        <div class="stage-title">
+          {{ stage }}
+          <span class="small">（{{ groups[stage] | length }} 题）</span>
+        </div>
+
+        {% for q in groups[stage] %}
+        <label class="opt q-item" data-industry="{{ q.industry }}" data-type="{{ q.type }}">
+          <input type="checkbox" class="q-check" name="qids" value="{{ q.id }}">
+          <span>
+            <span class="tag industry">{{ q.industry }}</span>
+            <span class="tag {{ 'judge' if q.type=='judge' else 'open' }}">{{ '判断式' if q.type=='judge' else '开放式' }}</span>
+            {% if q.role %}<span class="tag role-tag">访谈：{{ q.role }}</span>{% endif %}
+            {% if q.required %}<span class="req">必答</span>{% else %}<span class="small">选答</span>{% endif %}
+            <br>{{ q.body }}
+            {% if q.options %}<div class="small">选项：{{ q.options | join(' / ') }}</div>{% endif %}
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      {% endfor %}
+
+      <p class="muted" id="emptyTip" style="margin-top:10px;display:none">当前筛选条件下暂无题目，请调整上方勾选。</p>
+
+      <div style="margin-top:14px"><button class="btn" type="submit">③ 生成问卷链接</button></div>
+    </div>
+  </form>
+
+  <!-- 已有问卷列表 -->
+  <div class="card">
+    <div class="q-title">已生成的问卷</div>
+    {% if surveys %}
+    <table style="margin-top:8px">
+      <tr><th>问卷名称</th><th>行业</th><th>作答链接</th><th>结果</th></tr>
+      {% for s in surveys %}
+      <tr>
+        <td>{{ s.title }}</td>
+        <td>{{ s.industry or '通用' }}</td>
+        <td><a href="{{ url_for('fill', token=s.token) }}" target="_blank">/s/{{ s.token }}</a></td>
+        <td><a href="{{ url_for('result', token=s.token) }}">查看</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="muted" style="margin-top:8px">还没有生成过问卷，先勾选题目生成一份吧。</p>
+    {% endif %}
+  </div>
+
+</div>
+
+</div><!-- /主内容 -->
+</div><!-- /flex容器 -->
+
+<script>
+  const indChecks = document.querySelectorAll('.ind-check');
+  const typeChecks = document.querySelectorAll('.type-check');
+  const items = document.querySelectorAll('.q-item');
+  const pickedCount = document.getElementById('pickedCount');
+  const emptyTip = document.getElementById('emptyTip');
+
+  function applyFilter() {
+    const inds = new Set([...indChecks].filter(c => c.checked).map(c => c.value));
+    const types = new Set([...typeChecks].filter(c => c.checked).map(c => c.value));
+    let visible = 0;
+    items.forEach(it => {
+      const ok = inds.has(it.dataset.industry) && types.has(it.dataset.type);
+      it.style.display = ok ? '' : 'none';
+      if (ok) visible++;
+    });
+    emptyTip.style.display = visible === 0 ? '' : 'none';
+    updateCount();
+    // 隐藏空的环节分组
+    document.querySelectorAll('.stage-group').forEach(g => {
+      const anyVisible = [...g.querySelectorAll('.q-item')].some(it => it.style.display !== 'none');
+      g.style.display = anyVisible ? '' : 'none';
+    });
+  }
+
+  function updateCount() {
+    const n = document.querySelectorAll('.q-check:checked').length;
+    pickedCount.textContent = n > 0 ? `（已选 ${n} 题）` : '';
+  }
+
+  indChecks.forEach(c => c.addEventListener('change', applyFilter));
+  typeChecks.forEach(c => c.addEventListener('change', applyFilter));
+  document.querySelectorAll('.q-check').forEach(c => c.addEventListener('change', updateCount));
+
+  applyFilter();
+</script>
+</body>
+</html>

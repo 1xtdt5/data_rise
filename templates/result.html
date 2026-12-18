@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ survey.title }} · 评估结果统计</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+  .stat-bar-wrap { background:#f0f2f5; border-radius:6px; height:22px; margin:6px 0; position:relative; overflow:hidden; }
+  .stat-bar { background:linear-gradient(90deg,#4f8cff,#6aa9ff); height:100%; border-radius:6px; transition:width .4s; }
+  .stat-label { display:flex; justify-content:space-between; font-size:13px; margin-top:4px; }
+  .stat-pct { font-weight:600; color:#4f8cff; }
+  .summary-card { background:linear-gradient(135deg,#4f8cff,#6aa9ff); color:#fff; border-radius:10px; padding:16px 20px; margin-bottom:16px; display:flex; gap:30px; }
+  .summary-item { text-align:center; }
+  .summary-num { font-size:28px; font-weight:700; }
+  .summary-label { font-size:12px; opacity:.9; }
+  .answer-item { border-left:3px solid #4f8cff; padding:8px 12px; margin:8px 0; background:#f8f9fb; border-radius:0 6px 6px 0; }
+  .open-answer { white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ survey.title }}</h1>
+  <p>评估结果统计分析</p>
+</header>
+
+<div class="wrap">
+
+  <!-- 总览 -->
+  <div class="summary-card">
+    <div class="summary-item">
+      <div class="summary-num">{{ total_respondents }}</div>
+      <div class="summary-label">已回收答卷</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-num">{{ order|length }}</div>
+      <div class="summary-label">题目总数</div>
+    </div>
+  </div>
+
+  {% for key in order %}
+  {% set item = grouped[key] %}
+  {% set st = stats[key] %}
+  <div class="card">
+    <div class="q-title">{{ loop.index }}. {{ item.title | strip_prefix }}</div>
+    <span class="tag {{ item.type }}">{{ '判断式' if item.type=='judge' else '开放式' }}</span>
+
+    {% if st.type == 'judge' %}
+      <!-- 判断题：选项分布统计 -->
+      <div style="margin-top:12px">
+        {% if st.total > 0 %}
+          {% for d in st.dist %}
+          <div class="stat-label">
+            <span>{{ d.opt }}</span>
+            <span><strong>{{ d.cnt }}</strong> 人 · <span class="stat-pct">{{ d.pct }}%</span></span>
+          </div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar" style="width:{{ d.pct }}%"></div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="muted" style="margin-top:8px">暂未判断</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <!-- 开放式：答案列表 -->
+      <div style="margin-top:12px">
+        {% if item.answers %}
+          <p class="muted">共 {{ st.total }} 份回答</p>
+          {% for a in item.answers %}
+          <div class="answer-item">
+            <div style="margin-bottom:4px;font-size:13px;color:#3b82f6;">
+              👤 {{ a.name }}　📞 {{ a.phone }}
+            </div>
+            <div class="open-answer">{{ a.answer }}</div>
+            {% if a.remark %}<div class="small" style="margin-top:4px"><strong>备注：</strong>{{ a.remark }}</div>{% endif %}
+            <div class="small" style="margin-top:4px;opacity:.6">{{ a.at }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="muted" style="margin-top:8px">暂未回答</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div style="margin-top:16px;text-align:center">
+    <a class="btn gray" href="{{ url_for('index') }}">返回首页</a>
+  </div>
+
+</div>
+</body>
+</html>

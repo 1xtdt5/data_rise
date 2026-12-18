@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ survey.title }} · 评估判断</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>{{ survey.title }}</h1>
+  <p>{% if survey.industry %}{{ survey.industry }} · {% endif %}逐题判断并填写依据</p>
+</header>
+
+<div class="wrap">
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  <form method="post" action="{{ url_for('submit', token=token) }}">
+
+    <!-- 受访者身份确认：姓名 + 电话 -->
+    <div class="card" style="border-left:4px solid #3b82f6;">
+      <div class="q-title">📝 受访者信息确认 <span class="req">*</span></div>
+      <p class="small" style="margin:4px 0 10px;color:#64748b;">
+        为确认本次填写身份，请先填写您的姓名和联系电话，提交后与本问卷链接绑定。
+      </p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:140px;">
+          <label class="small" style="color:#475569;">姓名 *</label>
+          <input type="text" name="respondent_name" required placeholder="请输入姓名"
+                 style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:6px;box-sizing:border-box;">
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <label class="small" style="color:#475569;">联系电话 *</label>
+          <input type="tel" name="respondent_phone" required placeholder="请输入手机号"
+                 pattern="1[0-9]{10}" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:6px;box-sizing:border-box;">
+        </div>
+      </div>
+    </div>
+
+    {% for q in questions %}
+    {# 剥掉 [环节｜对象] 前缀，作答人员只看到纯问题 #}
+    {% set qbody = q.title | strip_prefix %}
+    <div class="card">
+      <div class="q-title">
+        {{ loop.index }}. {{ qbody }}
+        {% if q.required %}<span class="req"> *</span>{% endif %}
+      </div>
+
+      {% if q.type == 'judge' %}
+        {% for opt in q.options %}
+        <label class="opt judge-opt">
+          <input type="radio" name="answer_{{ q.id }}" value="{{ opt }}">
+          <span>{{ opt }}</span>
+        </label>
+        {% endfor %}
+        <input type="text" name="remark_{{ q.id }}" class="remark"
+               placeholder="备注（选填）：访谈依据 / 现场情况"
+               style="margin-top:8px">
+      {% else %}
+        <textarea name="answer_{{ q.id }}" placeholder="请自由作答…" style="margin-top:8px"></textarea>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <div style="margin-top:16px;text-align:center">
+      <button class="btn" type="submit" style="width:100%;max-width:360px">提交评估结果</button>
+    </div>
+  </form>
+
+</div>
+</body>
+</html>

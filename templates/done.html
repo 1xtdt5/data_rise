@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>提交成功</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>提交成功</h1>
+  <p>感谢你的参与，答卷已保存</p>
+</header>
+
+<div class="wrap" style="text-align:center;margin-top:30px">
+  <div class="card" style="text-align:center">
+    <div style="font-size:44px">✅</div>
+    <p style="margin-top:10px">你的风险评估答卷已成功写入数据库。</p>
+    <div style="margin-top:18px" class="row" style="justify-content:center">
+      <a class="btn gray" href="{{ url_for('result', token=token) }}">查看本次问卷回收结果</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
